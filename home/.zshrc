@@ -307,16 +307,22 @@ function co() {
 }
 
 function ww() {
-  local feature="${1:-}" agent
+  local feature="${1:-}" selection
+  local -a agents=(claude codex antigravity opencode grok)
 
   if [[ -z "$feature" ]]; then
     print -u2 -- "Usage: ww <feature>"
+    print -u2 -- "Create a worktree for <feature> and choose a coding agent to launch in it."
     return 1
   fi
 
-  agent=$(printf 'claude\ncodex\nopencode\ngrok\n' | fzf --height=5 --layout=reverse --no-info --prompt='agent> ') || return
+  selection=$(
+    print -rl -- "${agents[@]}" | nl -w 1 -s '. ' |
+      fzf --height=10 --layout=reverse --border --no-info --no-multi \
+        --border-label=" Worktree: $feature " --prompt='Choose an agent > '
+  ) || return
 
-  wt switch -c "$feature" -x "$agent"
+  wt switch -c "$feature" -x "${selection#*. }"
 }
 
 ### --- Aliases ---

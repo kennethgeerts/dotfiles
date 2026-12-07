@@ -85,7 +85,7 @@ A few things in [`.zshrc`](home/.zshrc) worth knowing about:
 | Command      | What it does                                                                  |
 | ------------ | ----------------------------------------------------------------------------- |
 | `co [ref]`   | Check out a branch, remote branch or tag, with an fzf picker and log preview  |
-| `ww <name>`  | Create a [worktrunk][worktrunk] worktree and start a coding agent in it       |
+| `ww <name> [agent]` | Create or switch to a [worktrunk][worktrunk] worktree, rename the Herdr tab, and start a coding agent |
 | `dev`        | Run `bin/dev`, `npx wrangler dev`, `npm run dev`, or `pnpm dev` for the project |
 | `mkcd <dir>` | Make a directory and `cd` into it                                             |
 | `mkt`        | `cd` into a fresh temp directory                                              |

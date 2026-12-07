@@ -306,23 +306,72 @@ function co() {
   esac
 }
 
+# Create or switch to a worktree in nabu-collect, rename the Herdr tab, and launch an agent
 function ww() {
-  local feature="${1:-}" selection
-  local -a agents=(agy claude codex)
+  local repo="${WW_REPO:-$HOME/Work/nabu-collect}"
+  local feature="${1:-}" agent="${2:-}"
+  local -a agents=(agy claude codex) wt_args=(switch)
 
-  if [[ -z "$feature" ]]; then
-    print -u2 -- "Usage: ww <feature>"
-    print -u2 -- "Create a worktree for <feature> and choose a coding agent to launch in it."
+  if [[ -z "$feature" || "$feature" == (-h|--help) ]]; then
+    print -u2 -- "Usage: ww <feature> [agent] [agent-args...]"
+    print -u2 -- "Create or switch to a worktree for <feature> in ${repo/#$HOME/~} and launch a coding agent."
     return 1
   fi
 
-  selection=$(
-    print -rl -- "${agents[@]}" | nl -w 1 -s '. ' |
-      fzf --height=10 --layout=reverse --border --no-info --no-multi \
-        --border-label=" Worktree: $feature " --prompt='Choose an agent > '
-  ) || return
+  if [[ ! -d "$repo" ]]; then
+    print -u2 -- "Repository not found: $repo"
+    return 1
+  fi
 
-  wt switch -c "$feature" -x "${selection#*. }"
+  if ! (( $+functions[wt] )); then
+    print -u2 -- "Worktrunk (wt) shell integration is not available."
+    return 1
+  fi
+
+  if [[ -n "$agent" ]]; then
+    shift 2
+  else
+    if ! (( $+commands[fzf] )); then
+      print -u2 -- "fzf is required to pick an agent, or pass one explicitly: ww <feature> <agent>"
+      return 1
+    fi
+
+    local -a available_agents=()
+    local candidate
+    for candidate in "${agents[@]}"; do
+      (( $+commands[$candidate] )) && available_agents+=("$candidate")
+    done
+
+    if (( $#available_agents == 0 )); then
+      print -u2 -- "No supported coding agents found in PATH (${(j:, :)agents})."
+      return 1
+    fi
+
+    agent=$(
+      print -rl -- "${available_agents[@]}" |
+        fzf --height=~10 --layout=reverse --border --no-info --no-multi \
+          --border-label=" Worktree: $feature " --prompt='Choose an agent > '
+    ) || return
+    [[ -n "$agent" ]] || return 1
+    shift 1
+  fi
+
+  if ! (( $+commands[$agent] )); then
+    print -u2 -- "Agent not found in PATH: $agent"
+    return 1
+  fi
+
+  if [[ "$feature" != (pr|mr):* ]] && ! git -C "$repo" show-ref --verify --quiet "refs/heads/$feature"; then
+    wt_args+=(-c)
+  fi
+
+  wt -C "$repo" "${wt_args[@]}" "$feature" || return
+
+  if [[ "${HERDR_ENV:-}" == 1 && -n "${HERDR_TAB_ID:-}" ]] && (( $+commands[herdr] )); then
+    herdr tab rename "$HERDR_TAB_ID" "$feature" >/dev/null 2>&1
+  fi
+
+  "$agent" "$@"
 }
 
 ### --- Aliases ---

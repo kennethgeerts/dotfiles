@@ -308,7 +308,7 @@ function co() {
 
 function ww() {
   local feature="${1:-}" selection
-  local -a agents=(antigravity claude codex opencode grok)
+  local -a agents=(agy claude codex)
 
   if [[ -z "$feature" ]]; then
     print -u2 -- "Usage: ww <feature>"

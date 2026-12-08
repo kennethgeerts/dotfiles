@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+resolve_real_op() {
+  local self_real="$0"
+  if command -v realpath >/dev/null 2>&1; then
+    self_real=$(realpath "$0" 2>/dev/null || printf '%s' "$0")
+  fi
+
+  local IFS=':'
+  local dir candidate cand_real
+  for dir in $PATH; do
+    [[ -z "$dir" ]] && continue
+    candidate="${dir%/}/op"
+    [[ "$candidate" == "$0" ]] && continue
+    [[ -x "$candidate" && ! -d "$candidate" ]] || continue
+    cand_real="$candidate"
+    if command -v realpath >/dev/null 2>&1; then
+      cand_real=$(realpath "$candidate" 2>/dev/null || printf '%s' "$candidate")
+    fi
+    if [[ "$cand_real" != "$self_real" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+REAL_OP=$(resolve_real_op) || {
+  echo "op wrapper: real op binary not found on PATH" >&2
+  exit 127
+}
+
+# Pass through untouched outside Herdr or when the Herdr CLI is unavailable.
+if [[ -z "${HERDR_ENV:-}" ]] || ! command -v herdr >/dev/null 2>&1; then
+  exec "$REAL_OP" "$@"
+fi
+
+# Extract the subcommand, skipping global flags and their values.
+subcmd=""
+skip_next=0
+for arg in "$@"; do
+  if (( skip_next )); then
+    skip_next=0
+    continue
+  fi
+  case "$arg" in
+    --account|--config|--encoding|--format|--session)
+      skip_next=1
+      ;;
+    --account=*|--config=*|--encoding=*|--format=*|--session=*|--cache|--cache=*|--debug|--iso-timestamps|--no-color)
+      ;;
+    -h|--help|-v|--version)
+      exec "$REAL_OP" "$@"
+      ;;
+    --)
+      break
+      ;;
+    -*)
+      ;;
+    *)
+      subcmd="$arg"
+      break
+      ;;
+  esac
+done
+
+# Never wrap interactive auth, metadata, or help subcommands.
+case "$subcmd" in
+  ""|signin|signout|account|completion|help|update)
+    exec "$REAL_OP" "$@"
+    ;;
+esac
+
+# Play Herdr's "request" attention sound (debounced 10s so parallel op calls ding once).
+notify_unlock() {
+  local stamp_dir="${XDG_RUNTIME_DIR:-/tmp}"
+  local stamp="${stamp_dir}/herdr-op-unlock-notify.ts"
+  local now last=0
+  now=$(date +%s)
+  if [[ -r "$stamp" ]]; then
+    last=$(cat "$stamp" 2>/dev/null || echo 0)
+  fi
+  if (( now - last >= 10 )); then
+    printf '%s\n' "$now" > "$stamp" 2>/dev/null || true
+    herdr notification show "1Password unlock needed" \
+      --body "Run op-unlock for hosted vault access" \
+      --sound request >/dev/null 2>&1 || true
+  fi
+}
+
+# Detect whether a service-account token or OP_SESSION_* is present.
+has_session=0
+if [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]] || compgen -v OP_SESSION_ >/dev/null 2>&1; then
+  has_session=1
+fi
+for arg in "$@"; do
+  case "$arg" in
+    --) break ;;
+    --session|--session=*) has_session=1; break ;;
+  esac
+done
+
+# Detect non-interactive or coding-agent callers so op fails fast instead of hanging on /dev/tty.
+is_agent=0
+if [[ ! -t 0 ]] || [[ -n "${ANTIGRAVITY_AGENT:-}${CLAUDECODE:-}${CODEX_SANDBOX:-}${CODEX_THREAD_ID:-}${OPENCODE:-}" ]]; then
+  is_agent=1
+fi
+
+# Interactive human in Herdr without a session: ding before op prompts in the terminal.
+if (( is_agent == 0 && has_session == 0 )); then
+  notify_unlock
+  exec "$REAL_OP" "$@"
+fi
+
+tmp_dir="${XDG_RUNTIME_DIR:-/tmp}"
+fifo=$(mktemp -u "${tmp_dir}/op-err-fifo.XXXXXX")
+errfile=$(mktemp "${tmp_dir}/op-err-log.XXXXXX")
+chmod 600 "$errfile"
+mkfifo -m 600 "$fifo"
+
+cleanup() {
+  rm -f "$fifo" "$errfile"
+}
+trap cleanup EXIT
+
+tee "$errfile" < "$fifo" >&2 &
+tee_pid=$!
+
+rc=0
+if (( is_agent == 1 )) && [[ "${OP_BIOMETRIC_UNLOCK_ENABLED:-}" == "false" ]] && command -v setsid >/dev/null 2>&1; then
+  setsid -w "$REAL_OP" "$@" 2>"$fifo" || rc=$?
+else
+  "$REAL_OP" "$@" 2>"$fifo" || rc=$?
+fi
+
+wait "$tee_pid" 2>/dev/null || true
+
+if (( rc != 0 )); then
+  if grep -Eiq 'not currently signed in|session expired|no accounts configured|connecting to desktop app|biometric|account is not signed in|sign in|unlock|unauthorized|invalid session' "$errfile"; then
+    notify_unlock
+  fi
+fi
+
+exit "$rc"

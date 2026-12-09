@@ -1,0 +1,20 @@
+[
+  {
+    "sound": "objects/wood-tap",
+    "url": "https://sounds.2d.digital/sounds/kenney-impact/Audio/impactWood_light_000.ogg",
+    "page": "https://kenney.nl/assets/impact-sounds",
+    "creator": "Kenney",
+    "license": "CC0-1.0",
+    "source": "https://sounds.2d.digital/sounds/kenney-impact/Audio/impactWood_light_000.ogg",
+    "file": "sounds/objects-wood-tap.mp3"
+  },
+  {
+    "sound": "objects/metal-bell",
+    "url": "https://sounds.2d.digital/sounds/cc0-everyday-sfx/bell_02.ogg",
+    "page": "https://sounds.2d.digital/third-party-notices.txt",
+    "creator": "CC0 Everyday SFX collection",
+    "license": "CC0-1.0",
+    "source": "https://sounds.2d.digital/sounds/cc0-everyday-sfx/bell_02.ogg",
+    "file": "sounds/objects-metal-bell.mp3"
+  }
+]

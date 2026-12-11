@@ -1,6 +1,5 @@
 brew "bat"
 brew "btop"
-brew "cd-discid"
 brew "coreutils"
 brew "elio"
 brew "eza"

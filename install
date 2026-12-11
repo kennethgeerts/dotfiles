@@ -27,7 +27,6 @@ host_name="${${computer_name// /-}//[^A-Za-z0-9-]/}"
 sudo scutil --set ComputerName "$computer_name"
 sudo scutil --set HostName "$host_name"
 sudo scutil --set LocalHostName "$host_name"
-sudo defaults write /Library/Preferences/SystemConfiguration/com.apple.smb.server NetBIOSName -string "$host_name"
 
 echo "⌨️  Configuring keyboard settings..."
 defaults write -g InitialKeyRepeat -int 10

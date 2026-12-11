@@ -80,9 +80,14 @@ brew bundle --verbose
 
 # compinit refuses group-writable completion dirs (e.g. Homebrew's share/) and
 # prompts on every new shell, so tighten whatever compaudit flags.
+brew_prefix="${HOMEBREW_PREFIX:-$("$brew_bin" --prefix)}"
+fpath=("$brew_prefix/share/zsh/site-functions" "$brew_prefix/share/zsh-completions" $fpath)
 autoload -Uz compaudit
+typeset -aU insecure_dirs
 insecure_dirs=(${(f)"$(compaudit 2>/dev/null || true)"})
-(( ${#insecure_dirs} )) && chmod go-w "${insecure_dirs[@]}"
+if (( ${#insecure_dirs} )); then
+  chmod go-w "${insecure_dirs[@]}" 2>/dev/null || sudo chmod go-w "${insecure_dirs[@]}"
+fi
 
 echo "🔗 Creating symlinks..."
 mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.zsh/cache"

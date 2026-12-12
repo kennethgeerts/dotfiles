@@ -42,3 +42,55 @@ title = "Lofi"
 [[track]]
 path = "http://radio.cliamp.stream/synthwave/stream"
 title = "Synthwave"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fip-hifi.aac"
+title = "FIP"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipcultes-hifi.aac"
+title = "FIP Cultes"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipelectro-hifi.aac"
+title = "FIP Electro"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipgroove-hifi.aac"
+title = "FIP Groove"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fiphiphop-hifi.aac"
+title = "FIP Hip-Hop"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipjazz-hifi.aac"
+title = "FIP Jazz"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipmetal-hifi.aac"
+title = "FIP Metal"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipworld-hifi.aac"
+title = "FIP Monde"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipnouveautes-hifi.aac"
+title = "FIP Nouveautés"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fippop-hifi.aac"
+title = "FIP Pop"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipreggae-hifi.aac"
+title = "FIP Reggae"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fiprock-hifi.aac"
+title = "FIP Rock"
+
+[[track]]
+path = "https://icecast.radiofrance.fr/fipsacrefrancais-hifi.aac"
+title = "FIP Sacré Français"
